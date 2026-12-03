@@ -8,6 +8,16 @@ import {HLConstants} from "../../src/PrecompileLib.sol";
 contract HyperCore is CoreExecution {
     using DoubleEndedQueue for DoubleEndedQueue.Bytes32Deque;
 
+    /// @notice Whether `executeRawAction` has a dispatch branch for `kind`.
+    /// @dev A dispatch branch does not mean the action's behaviour is fully modelled. Keep this list in sync
+    /// with the branches below; `UnsupportedActionTest` pins the set.
+    function isActionSimulated(uint24 kind) public pure returns (bool) {
+        return kind == HLConstants.LIMIT_ORDER_ACTION || kind == HLConstants.VAULT_TRANSFER_ACTION
+            || kind == HLConstants.TOKEN_DELEGATE_ACTION || kind == HLConstants.STAKING_DEPOSIT_ACTION
+            || kind == HLConstants.STAKING_WITHDRAW_ACTION || kind == HLConstants.SPOT_SEND_ACTION
+            || kind == HLConstants.SEND_ASSET_ACTION || kind == HLConstants.USD_CLASS_TRANSFER_ACTION;
+    }
+
     function executeRawAction(address sender, uint24 kind, bytes calldata data) public payable {
         if (kind == HLConstants.LIMIT_ORDER_ACTION) {
             LimitOrderAction memory action = abi.decode(data, (LimitOrderAction));
