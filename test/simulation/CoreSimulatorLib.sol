@@ -128,6 +128,12 @@ library CoreSimulatorLib {
         coreWriter.setRevertOnFailure(_revertOnFailure);
     }
 
+    /// @dev Strict mode: CoreWriter actions the simulator does not dispatch revert at `sendRawAction` with
+    /// `CoreWriterSim.ActionNotSimulated(kind)` instead of silently doing nothing. Off by default.
+    function setStrictUnsupportedActions(bool _strict) internal {
+        coreWriter.setStrictUnsupportedActions(_strict);
+    }
+
     // cheatcodes //
     function forceAccountActivation(address account) internal {
         hyperCore.forceAccountActivation(account);

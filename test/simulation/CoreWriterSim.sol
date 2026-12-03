@@ -23,6 +23,10 @@ contract CoreWriterSim {
 
     event RawAction(address indexed user, bytes data);
 
+    /// @notice Thrown by `sendRawAction` in strict mode for a CoreWriter action this simulator does not dispatch.
+    /// @dev Says only that this test library has no handler for `kind`. It makes no claim about what HyperCore does.
+    error ActionNotSimulated(uint24 kind);
+
     HyperCore constant _hyperCore = HyperCore(payable(0x9999999999999999999999999999999999999999));
 
     /////// testing config
@@ -31,6 +35,17 @@ contract CoreWriterSim {
 
     function setRevertOnFailure(bool _revertOnFailure) public {
         revertOnFailure = _revertOnFailure;
+    }
+
+    /// @notice When true, `sendRawAction` reverts with `ActionNotSimulated(kind)` for any action the simulator
+    /// does not dispatch. When false (default) such actions are queued and later execute as silent no-ops.
+    /// @dev Enforced at enqueue time on purpose. A revert inside the queued execution is swallowed by the
+    /// low-level call in `executeQueuedActions` unless `revertOnFailure` is set, and under `nextBlock(true)`
+    /// it would be counted as the expected failure.
+    bool public strictUnsupportedActions;
+
+    function setStrictUnsupportedActions(bool _strict) public {
+        strictUnsupportedActions = _strict;
     }
 
     function enqueueAction(bytes memory data, uint256 value) public {
@@ -96,6 +111,10 @@ contract CoreWriterSim {
         require(version == 1);
 
         uint24 kind = (uint24(uint8(data[1])) << 16) | (uint24(uint8(data[2])) << 8) | (uint24(uint8(data[3])));
+
+        if (strictUnsupportedActions && !_hyperCore.isActionSimulated(kind)) {
+            revert ActionNotSimulated(kind);
+        }
 
         bytes memory call = abi.encodeCall(HyperCore.executeRawAction, (msg.sender, kind, data[4:]));
 
