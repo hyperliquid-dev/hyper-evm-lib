@@ -77,6 +77,15 @@ contract UnsupportedActionTest is Test {
         }
     }
 
+    /// Ties the predicate to the dispatcher itself. With empty calldata each current branch reverts in
+    /// `abi.decode`, while a kind with no branch falls through and succeeds.
+    function test_isActionSimulated_agreesWithExecuteRawAction() public {
+        for (uint24 k = 0; k <= type(uint8).max; k++) {
+            (bool ok,) = address(hc).call(abi.encodeCall(HyperCore.executeRawAction, (address(sender), k, hex"")));
+            assertEq(!ok, hc.isActionSimulated(k), string.concat("dispatcher mismatch, kind ", vm.toString(k)));
+        }
+    }
+
     // ---- legacy mode (default) is unchanged -------------------------------------------------
 
     function test_legacy_strictIsOffByDefault() public view {
